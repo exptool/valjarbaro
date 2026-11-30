@@ -1,0 +1,1787 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Politik – väljarbarometer &amp; blockindelning</title>
+    <!-- JSZip för PNG-sekvens (ZIP) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <style>
+        @font-face {
+            font-family: 'Siri Expressen Black Condensed';
+            src: url('SiriExpressen-BlackCondensed.otf') format('opentype');
+        }
+        body { 
+            background: #1e1e1e; 
+            color: #fff; 
+            font-family: Arial, sans-serif; 
+            margin: 0;
+            padding: 1vw;
+            min-height: 100vh;
+            box-sizing: border-box;
+        }
+        .app-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 14px;
+            justify-content: center;
+            max-width: 2400px;
+            margin: 0 auto;
+        }
+        h2 { 
+            margin-top: 0; 
+            font-family: Arial, sans-serif;
+            font-weight: bold;
+            font-size: 15px;
+            border-bottom: 2px solid #444;
+            padding-bottom: 5px;
+            margin-bottom: 2px;
+        }
+        .panel { 
+            display: flex; 
+            flex-direction: column; 
+            gap: 9px; 
+            flex: 1 1 285px;
+            max-width: 315px;
+            background: #2a2a2a;
+            padding: 12px;
+            border-radius: 10px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            box-sizing: border-box;
+            height: fit-content;
+        }
+        .control-group {
+            background: #222;
+            border: 1px solid #363636;
+            border-radius: 7px;
+            padding: 8px 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        .group-title {
+            font-size: 11px;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: #999;
+            margin-bottom: 1px;
+        }
+        .control-label {
+            font-size: 11px;
+            color: #bbb;
+            margin-bottom: 3px;
+        }
+
+        /* Guide-ruta */
+        .guide-box {
+            background: #222;
+            border: 1px solid #363636;
+            border-left: 3px solid #006DBB;
+            border-radius: 7px;
+            padding: 9px 10px;
+            font-size: 11px;
+            line-height: 1.45;
+            color: #ccc;
+        }
+        .guide-title {
+            font-size: 11px;
+            font-weight: bold;
+            color: #fff;
+            margin-bottom: 5px;
+        }
+        .guide-box ol {
+            margin: 0;
+            padding-left: 16px;
+        }
+        .guide-box li {
+            margin-bottom: 4px;
+        }
+        .guide-box li:last-child {
+            margin-bottom: 0;
+        }
+        .guide-box code {
+            background: #161616;
+            color: #e6e6e6;
+            padding: 1px 4px;
+            border-radius: 3px;
+            font-size: 10.5px;
+        }
+
+        /* Tvåvalsknappar (Segmented Control) */
+        .segmented {
+            display: flex;
+            background: #171717;
+            border: 1px solid #3d3d3d;
+            border-radius: 5px;
+            padding: 2px;
+            gap: 2px;
+        }
+        .segmented button {
+            flex: 1;
+            border: none;
+            background: transparent;
+            color: #aaa;
+            font-family: Arial, sans-serif;
+            font-size: 11px;
+            font-weight: bold;
+            padding: 5px 6px;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: background 0.15s, color 0.15s;
+        }
+        .segmented button:hover {
+            color: #fff;
+        }
+        .segmented button.active {
+            background: #006DBB;
+            color: #fff;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.35);
+        }
+
+        /* På/Av-reglage (Toggle Switch) */
+        .toggle-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+            user-select: none;
+            font-size: 12px;
+            color: #e6e6e6;
+            padding: 1px 0;
+        }
+        .toggle-row:hover {
+            color: #fff;
+        }
+        .switch {
+            position: relative;
+            width: 34px;
+            height: 18px;
+            flex-shrink: 0;
+        }
+        .switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+            position: absolute;
+        }
+        .slider {
+            position: absolute;
+            inset: 0;
+            background: #4a4a4a;
+            border-radius: 18px;
+            transition: background 0.18s;
+        }
+        .slider::before {
+            content: "";
+            position: absolute;
+            height: 14px;
+            width: 14px;
+            left: 2px;
+            bottom: 2px;
+            background: #fff;
+            border-radius: 50%;
+            transition: transform 0.18s;
+        }
+        .switch input:checked + .slider {
+            background: #006DBB;
+        }
+        .switch input:checked + .slider::before {
+            transform: translateX(16px);
+        }
+
+        .charts-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            flex: 4 1 1000px;
+            justify-content: center;
+            align-content: flex-start;
+        }
+        .chart-wrapper {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            align-items: center;
+            background: #2a2a2a;
+            padding: 12px;
+            border-radius: 10px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            box-sizing: border-box;
+        }
+        .chart-wrapper h2 {
+            width: 100%;
+            text-align: center;
+        }
+        .wrapper-916 {
+            flex: 1 1 280px;
+            max-width: 340px;
+        }
+        .wrapper-169 {
+            flex: 1 1 460px;
+            max-width: 680px;
+        }
+        .input-headers {
+            display: flex;
+            justify-content: flex-end;
+            gap: 5px;
+            margin-bottom: 2px;
+        }
+        .input-headers span {
+            width: 58px;
+            text-align: center;
+            font-size: 10px;
+            font-weight: bold;
+            color: #888;
+            text-transform: uppercase;
+        }
+        .party-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 4px;
+            padding-bottom: 4px;
+            border-bottom: 1px solid #353535;
+        }
+        .party-row:last-child {
+            margin-bottom: 0;
+            padding-bottom: 2px;
+            border-bottom: none;
+        }
+        .party-swatch {
+            width: 10px;
+            height: 24px;
+            border-radius: 5px 0 5px 0;
+            border: 1px solid rgba(255,255,255,0.55);
+            flex-shrink: 0;
+            box-sizing: border-box;
+        }
+        
+        .stepper {
+            position: relative;
+            display: inline-block;
+        }
+        .num-input {
+            background: #ffffff;
+            border: 1px solid #ccc;
+            color: #000000;
+            border-radius: 4px;
+            text-align: center;
+            width: 58px;
+            padding-right: 18px; 
+            font-family: Arial, sans-serif;
+            font-weight: bold;
+            font-size: 13px;
+            height: 26px;
+            box-sizing: border-box;
+            outline: none;
+        }
+        .num-input::placeholder {
+            color: #888;
+            font-weight: normal;
+        }
+        .stepper-arrows {
+            position: absolute;
+            right: 1px;
+            top: 1px;
+            bottom: 1px;
+            width: 17px;
+            display: flex;
+            flex-direction: column;
+            background: #f4f4f4;
+            border-left: 1px solid #ccc;
+            border-radius: 0 3px 3px 0;
+        }
+        .stepper-arrows button {
+            flex: 1;
+            border: none;
+            background: transparent;
+            padding: 0;
+            margin: 0;
+            font-size: 8px;
+            color: #333;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: none;
+            width: 100%;
+            border-radius: 0;
+        }
+        .stepper-arrows button:hover { background: #e0e0e0; transform: none; }
+        .stepper-arrows button:active { background: #ccc; }
+        .stepper-arrows button:first-child { border-bottom: 1px solid #ccc; border-radius: 0 3px 0 0; }
+        .stepper-arrows button:last-child { border-radius: 0 0 3px 0; }
+        
+        .main-btn {
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: transform 0.1s, opacity 0.2s;
+            width: 100%;
+            font-family: Arial, sans-serif; 
+            font-weight: bold;
+            font-size: 12px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.25);
+            padding: 6px 10px;
+        }
+        .main-btn:hover { opacity: 0.9; transform: translateY(-1px); }
+        .main-btn:disabled { background: #666 !important; cursor: not-allowed; transform: none; }
+        
+        .btn-preview { background: #F39C12; color: white; }
+        .btn-png { background: #006DBB; color: white; }
+        .btn-svg { background: #8E44AD; color: white; }
+        .btn-zip { background: #E50000; color: white; }
+
+        .btn-demo-small {
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            background: #27AE60;
+            color: white;
+            font-family: Arial, sans-serif;
+            font-weight: bold;
+            font-size: 11px;
+            padding: 5px 10px;
+            width: auto;
+            transition: opacity 0.2s;
+        }
+        .btn-demo-small:hover { opacity: 0.85; }
+
+        .subtle-link {
+            font-size: 11px;
+            color: #888;
+            cursor: pointer;
+            user-select: none;
+            transition: color 0.15s;
+        }
+        .subtle-link:hover {
+            color: #bbb;
+            text-decoration: underline;
+        }
+        
+        .canvas-box {
+            width: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .canvas-916 { max-width: calc(54vh * 9 / 16); aspect-ratio: 9 / 16; }
+        .canvas-169 { max-width: 100%; aspect-ratio: 16 / 9; }
+        
+        canvas { 
+            width: 100%; 
+            height: auto; 
+            background-image: linear-gradient(45deg, #333 25%, transparent 25%), linear-gradient(-45deg, #333 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #333 75%), linear-gradient(-45deg, transparent 75%, #333 75%);
+            background-size: 20px 20px; 
+            background-position: 0 0, 0 10px, 10px -10px, -10px 0px;
+            border: 2px solid #555;
+            border-radius: 7px;
+            box-sizing: border-box;
+            display: block;
+            margin: 0 auto;
+        }
+
+        .status-msg {
+            font-weight: bold;
+            font-size: 11px;
+            color: #00FF00;
+            text-align: center;
+            display: none;
+        }
+        .font-preload { font-family: 'Siri Expressen Black Condensed'; visibility: hidden; position: absolute; }
+    </style>
+</head>
+<body>
+    <div class="font-preload">Preload</div>
+
+    <div class="app-container">
+        <!-- 1. KONTROLLER MED REALTIDSINMATNING -->
+        <div class="panel">
+            <h2>1. Partiernas procent (%)</h2>
+            <div id="input-headers" class="input-headers"></div>
+            <div id="inputs"></div>
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+                <div id="sum-indicator" style="font-size: 11px; color: #888; font-weight: bold;"></div>
+                <div style="font-size: 10px; color: #777;">Uppdateras i realtid</div>
+            </div>
+
+            <!-- VISNING -->
+            <div class="control-group">
+                <div class="group-title">Visning</div>
+                <label class="toggle-row">
+                    <span>Förändring – partier (+/-)</span>
+                    <span class="switch">
+                        <input type="checkbox" id="chk-party-changes" onchange="toggleChanges()">
+                        <span class="slider"></span>
+                    </span>
+                </label>
+                <label class="toggle-row">
+                    <span>Förändring – block (+/-)</span>
+                    <span class="switch">
+                        <input type="checkbox" id="chk-block-changes" onchange="toggleBlockChanges()">
+                        <span class="slider"></span>
+                    </span>
+                </label>
+                <label class="toggle-row">
+                    <span>Visa "Övriga" i staplar</span>
+                    <span class="switch">
+                        <input type="checkbox" id="chk-others" onchange="toggleOthers()">
+                        <span class="slider"></span>
+                    </span>
+                </label>
+            </div>
+
+            <!-- BLOCKINDELNING -->
+            <div class="control-group">
+                <div class="group-title">Blockindelning</div>
+                <div>
+                    <div class="control-label">Centerpartiet (C) tillhör</div>
+                    <div class="segmented">
+                        <button type="button" id="seg-c-left" class="active" onclick="setCBlock(false)">Rödgröna</button>
+                        <button type="button" id="seg-c-right" onclick="setCBlock(true)">Högerblocket</button>
+                    </div>
+                </div>
+                <div>
+                    <div class="control-label">Ordning i blocken</div>
+                    <div class="segmented">
+                        <button type="button" id="seg-sort-sm" class="active" onclick="setSortMode(true)">M &amp; S i topp</button>
+                        <button type="button" id="seg-sort-size" onclick="setSortMode(false)">Efter storlek</button>
+                    </div>
+                </div>
+                <label class="toggle-row" style="margin-top: 2px;">
+                    <span>Placera SD längst ned</span>
+                    <span class="switch">
+                        <input type="checkbox" id="chk-sd-bottom" onchange="toggleSDBottom()">
+                        <span class="slider"></span>
+                    </span>
+                </label>
+            </div>
+
+            <!-- TESTDATA & NOLLSTÄLLNING -->
+            <div style="display: flex; flex-direction: column; align-items: center; gap: 5px; margin-top: 2px;">
+                <button id="btn-demo-data" class="btn-demo-small" onclick="loadDemoData()">Ladda valresultat 2026</button>
+                <div style="display: flex; gap: 10px; align-items: center;">
+                    <span class="subtle-link" onclick="randomizeData()">Slumpa siffror</span>
+                    <span style="font-size: 11px; color: #555;">·</span>
+                    <span class="subtle-link" onclick="resetAllData()">Nollställ</span>
+                </div>
+            </div>
+
+            <!-- GUIDE FÖR PREMIERE -->
+            <div class="guide-box">
+                <div class="guide-title">Så här använder du den animerade png-grafiken:</div>
+                <ol>
+                    <li>Packa upp den nedladdade zip-filen.</li>
+                    <li>Importera i Premiere (välj Show Options i importfönstret).</li>
+                    <li>Markera rutan "Image Sequence" och klicka på filen med lägst siffra (<code>fortroende_000.png</code>) — detta är viktigt!</li>
+                    <li>Nu när du lägger in png-sekvensen i tidslinjen beter den sig som en färdig animation med full transparens.</li>
+                    <li>Behöver du att animationen ligger kvar på sista framen? Importera då filen med högst siffra (sista framen) som stillbild och haka på i slutet, eller använd funktionen "Add Frame Hold" direkt i Premiere.</li>
+                </ol>
+            </div>
+        </div>
+
+        <!-- 2. DIAGRAMMEN -->
+        <div class="charts-container">
+            <!-- 9:16 VÄLJARBAROMETER -->
+            <div class="chart-wrapper wrapper-916">
+                <h2>Väljarbarometer (9:16)</h2>
+                <div class="canvas-box canvas-916">
+                    <canvas id="canvasHorizontal916" width="1080" height="1920"></canvas>
+                </div>
+                <div style="display: flex; flex-direction: column; gap: 5px; width: 100%; margin-top: auto;">
+                    <button id="btn-prev-h916" class="main-btn btn-preview" onclick="playPreview('horizontal916')">▶ Förhandsgranska</button>
+                    <div style="display:flex; gap:5px; width:100%;">
+                        <button class="main-btn btn-png" onclick="downloadPNG('canvasHorizontal916', 'valjarbarometer_9x16')">BILD (PNG)</button>
+                        <button class="main-btn btn-svg" onclick="generateSVG('horizontal916', 'valjarbarometer_9x16')">VEKTOR (SVG)</button>
+                    </div>
+                    <button id="btn-zip-h916" class="main-btn btn-zip" onclick="exportPNGSequence('horizontal916')">PNG-sekvens (ZIP)</button>
+                    <div id="status-h916" class="status-msg">Genererar bildrutor...</div>
+                </div>
+            </div>
+
+            <!-- 9:16 BLOCKINDELNING -->
+            <div class="chart-wrapper wrapper-916">
+                <h2>Blockindelning (9:16)</h2>
+                <div class="canvas-box canvas-916">
+                    <canvas id="canvasBlock916" width="1080" height="1920"></canvas>
+                </div>
+                <div style="display: flex; flex-direction: column; gap: 5px; width: 100%; margin-top: auto;">
+                    <button id="btn-prev-b916" class="main-btn btn-preview" onclick="playPreview('block916')">▶ Förhandsgranska</button>
+                    <div style="display:flex; gap:5px; width:100%;">
+                        <button class="main-btn btn-png" onclick="downloadPNG('canvasBlock916', 'blockindelning_9x16')">BILD (PNG)</button>
+                        <button class="main-btn btn-svg" onclick="generateSVG('block916', 'blockindelning_9x16')">VEKTOR (SVG)</button>
+                    </div>
+                    <button id="btn-zip-b916" class="main-btn btn-zip" onclick="exportPNGSequence('block916')">PNG-sekvens (ZIP)</button>
+                    <div id="status-b916" class="status-msg">Genererar bildrutor...</div>
+                </div>
+            </div>
+
+            <!-- 16:9 VÄLJARBAROMETER -->
+            <div class="chart-wrapper wrapper-169">
+                <h2>Väljarbarometer (16:9)</h2>
+                <div class="canvas-box canvas-169">
+                    <canvas id="canvasHorizontal169" width="1920" height="1080"></canvas>
+                </div>
+                <div style="display: flex; gap: 5px; width: 100%; margin-top: 2px;">
+                    <button id="btn-prev-h169" class="main-btn btn-preview" onclick="playPreview('horizontal169')">▶ Förhandsgranska</button>
+                    <button class="main-btn btn-png" onclick="downloadPNG('canvasHorizontal169', 'valjarbarometer_16x9')">BILD (PNG)</button>
+                    <button class="main-btn btn-svg" onclick="generateSVG('horizontal169', 'valjarbarometer_16x9')">VEKTOR (SVG)</button>
+                    <button id="btn-zip-h169" class="main-btn btn-zip" onclick="exportPNGSequence('horizontal169')">PNG-sekvens (ZIP)</button>
+                </div>
+                <div id="status-h169" class="status-msg" style="width:100%; margin-top:2px;">Genererar bildrutor...</div>
+            </div>
+
+            <!-- 16:9 BLOCKINDELNING -->
+            <div class="chart-wrapper wrapper-169">
+                <h2>Blockindelning (16:9)</h2>
+                <div class="canvas-box canvas-169">
+                    <canvas id="canvasBlock169" width="1920" height="1080"></canvas>
+                </div>
+                <div style="display: flex; gap: 5px; width: 100%; margin-top: 2px;">
+                    <button id="btn-prev-b169" class="main-btn btn-preview" onclick="playPreview('block169')">▶ Förhandsgranska</button>
+                    <button class="main-btn btn-png" onclick="downloadPNG('canvasBlock169', 'blockindelning_16x9')">BILD (PNG)</button>
+                    <button class="main-btn btn-svg" onclick="generateSVG('block169', 'blockindelning_16x9')">VEKTOR (SVG)</button>
+                    <button id="btn-zip-b169" class="main-btn btn-zip" onclick="exportPNGSequence('block169')">PNG-sekvens (ZIP)</button>
+                </div>
+                <div id="status-b169" class="status-msg" style="width:100%; margin-top:2px;">Genererar bildrutor...</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const election2026 = [
+            { id: 'V', value: 8.4, change: 1.7 },
+            { id: 'S', value: 28.0, change: -2.3 },
+            { id: 'MP', value: 6.1, change: 1.0 },
+            { id: 'C', value: 7.0, change: 0.3 },
+            { id: 'L', value: 5.3, change: 0.7 },
+            { id: 'KD', value: 6.2, change: 0.8 },
+            { id: 'M', value: 19.9, change: 0.8 },
+            { id: 'SD', value: 17.5, change: -3.0 },
+            { id: 'Övr', value: 1.5, change: 0.1 }
+        ];
+
+        const parties = [
+            { id: 'V', name: 'Vänsterpartiet', color: '#DB0000', value: 0.0, change: NaN },
+            { id: 'S', name: 'Socialdemokraterna', color: '#FF0027', value: 0.0, change: NaN },
+            { id: 'MP', name: 'Miljöpartiet', color: '#30A234', value: 0.0, change: NaN },
+            { id: 'C', name: 'Centerpartiet', color: '#004937', value: 0.0, change: NaN },
+            { id: 'L', name: 'Liberalerna', color: '#006DBB', value: 0.0, change: NaN },
+            { id: 'KD', name: 'Kristdemokraterna', color: '#0D15BC', value: 0.0, change: NaN },
+            { id: 'M', name: 'Moderaterna', color: '#195393', value: 0.0, change: NaN },
+            { id: 'SD', name: 'Sverigedemokraterna', color: '#FFD500', value: 0.0, change: NaN },
+            { id: 'Övr', name: 'Övriga', color: '#999999', value: 0.0, change: NaN }
+        ];
+
+        let isBusy = false;
+        let isCInRightBlock = false;
+        let isSDBottom = false;
+        let lockSMTop = true;
+        let showChanges = false;
+        let showBlockChanges = false;
+        let showOthers = false;
+        let isDemoLoaded = false;
+
+        function syncControlUI() {
+            document.getElementById('chk-party-changes').checked = showChanges;
+            document.getElementById('chk-block-changes').checked = showBlockChanges;
+            document.getElementById('chk-others').checked = showOthers;
+            document.getElementById('chk-sd-bottom').checked = isSDBottom;
+
+            document.getElementById('seg-c-left').classList.toggle('active', !isCInRightBlock);
+            document.getElementById('seg-c-right').classList.toggle('active', isCInRightBlock);
+            document.getElementById('seg-sort-sm').classList.toggle('active', lockSMTop);
+            document.getElementById('seg-sort-size').classList.toggle('active', !lockSMTop);
+
+            const demoBtn = document.getElementById('btn-demo-data');
+            if (isDemoLoaded) {
+                demoBtn.innerText = "Nollställ valresultat";
+                demoBtn.style.background = "#006DBB";
+            } else {
+                demoBtn.innerText = "Ladda valresultat 2026";
+                demoBtn.style.background = "#27AE60";
+            }
+        }
+
+        function loadDemoData() {
+            if (isBusy) return;
+            isDemoLoaded = !isDemoLoaded;
+
+            if (isDemoLoaded) {
+                parties.forEach((p, i) => {
+                    p.value = election2026[i].value;
+                    p.change = election2026[i].change;
+                });
+                showChanges = true;
+                showBlockChanges = true;
+            } else {
+                parties.forEach(p => {
+                    p.value = 0.0;
+                    p.change = NaN;
+                });
+                showChanges = false;
+                showBlockChanges = false;
+            }
+
+            syncControlUI();
+            createInputs();
+            drawAll(1.0);
+        }
+
+        function resetAllData() {
+            if (isBusy) return;
+            isDemoLoaded = false;
+            parties.forEach(p => {
+                p.value = 0.0;
+                p.change = NaN;
+            });
+            showChanges = false;
+            showBlockChanges = false;
+            syncControlUI();
+            createInputs();
+            drawAll(1.0);
+        }
+
+        function randomizeData() {
+            if (isBusy) return;
+            isDemoLoaded = false;
+
+            // Övriga partier: alltid mellan 1,5% och 2,2% (15–22 tiondelar)
+            const ovrTenths = 15 + Math.floor(Math.random() * 8);
+            const targetEight = 1000 - ovrTenths;
+
+            const baseTenths = election2026.slice(0, 8).map(e => Math.round(e.value * 10));
+            const minTenths = baseTenths.map(b => Math.max(15, b - 25));
+            const maxTenths = baseTenths.map(b => b + 25);
+
+            const vals = baseTenths.map((b, i) => {
+                const span = maxTenths[i] - minTenths[i] + 1;
+                return minTenths[i] + Math.floor(Math.random() * span);
+            });
+
+            let diff = targetEight - vals.reduce((a, b) => a + b, 0);
+            while (diff !== 0) {
+                const candidates = [];
+                for (let i = 0; i < 8; i++) {
+                    if (diff > 0 && vals[i] < maxTenths[i]) candidates.push(i);
+                    if (diff < 0 && vals[i] > minTenths[i]) candidates.push(i);
+                }
+                if (candidates.length === 0) break;
+                const pick = candidates[Math.floor(Math.random() * candidates.length)];
+                if (diff > 0) { vals[pick]++; diff--; }
+                else { vals[pick]--; diff++; }
+            }
+
+            for (let i = 0; i < 8; i++) {
+                parties[i].value = vals[i] / 10;
+                parties[i].change = (vals[i] - baseTenths[i]) / 10;
+            }
+            const ovrBaseTenths = Math.round(election2026[8].value * 10);
+            parties[8].value = ovrTenths / 10;
+            parties[8].change = (ovrTenths - ovrBaseTenths) / 10;
+
+            syncControlUI();
+            createInputs();
+            drawAll(1.0);
+        }
+
+        function updateSumIndicator() {
+            const el = document.getElementById('sum-indicator');
+            if (!el) return;
+            const visibleParties = showOthers ? parties : parties.filter(p => p.id !== 'Övr');
+            const sum = Math.round(visibleParties.reduce((a, b) => a + b.value, 0) * 10) / 10;
+            const label = showOthers ? 'Totalsumma' : 'Summa (exkl. Övr)';
+            const sumStr = sum.toFixed(1).replace('.', ',') + '%';
+
+            if (sum > 100.0) {
+                el.style.color = '#ff6b6b';
+                el.innerText = `${label}: ${sumStr} (över 100%!)`;
+            } else {
+                el.style.color = '#888';
+                el.innerText = `${label}: ${sumStr}`;
+            }
+        }
+
+        function setCBlock(inRight) {
+            if (isBusy) return;
+            if (isCInRightBlock === inRight) return;
+            isCInRightBlock = inRight;
+            isSDBottom = inRight; // SD läggs automatiskt längst ned när C flyttas till högerblocket
+            syncControlUI();
+            drawAll(1.0);
+        }
+
+        function setSortMode(smTop) {
+            if (isBusy) return;
+            if (lockSMTop === smTop) return;
+            lockSMTop = smTop;
+            syncControlUI();
+            drawAll(1.0);
+        }
+
+        function toggleSDBottom() {
+            if (isBusy) { syncControlUI(); return; }
+            isSDBottom = document.getElementById('chk-sd-bottom').checked;
+            syncControlUI();
+            drawAll(1.0);
+        }
+
+        function toggleChanges() {
+            if (isBusy) { syncControlUI(); return; }
+            showChanges = document.getElementById('chk-party-changes').checked;
+            syncControlUI();
+            createInputs();
+            drawAll(1.0);
+        }
+
+        function toggleBlockChanges() {
+            if (isBusy) { syncControlUI(); return; }
+            showBlockChanges = document.getElementById('chk-block-changes').checked;
+            syncControlUI();
+            createInputs();
+            drawAll(1.0);
+        }
+        
+        function toggleOthers() {
+            if (isBusy) { syncControlUI(); return; }
+            showOthers = document.getElementById('chk-others').checked;
+            syncControlUI();
+            createInputs();
+            drawAll(1.0);
+        }
+
+        function getOrderedBlocks() {
+            const leftPriority = ['S', 'V', 'C', 'MP'];
+            const rightPriority = ['M', 'C', 'SD', 'KD', 'L'];
+
+            const leftList = isCInRightBlock
+                ? [parties[1], parties[0], parties[2]] // S, V, MP
+                : [parties[1], parties[0], parties[3], parties[2]]; // S, V, C, MP
+
+            const rightList = isCInRightBlock
+                ? [parties[6], parties[7], parties[5], parties[4], parties[3]] // M, SD, KD, L, C
+                : [parties[6], parties[7], parties[5], parties[4]]; // M, SD, KD, L
+
+            leftList.sort((a, b) => {
+                if (lockSMTop) {
+                    if (a.id === 'S') return -1;
+                    if (b.id === 'S') return 1;
+                }
+                if (b.value !== a.value) return b.value - a.value;
+                return leftPriority.indexOf(a.id) - leftPriority.indexOf(b.id);
+            });
+
+            rightList.sort((a, b) => {
+                if (isSDBottom) {
+                    if (a.id === 'SD') return 1;
+                    if (b.id === 'SD') return -1;
+                }
+                if (lockSMTop) {
+                    if (a.id === 'M') return -1;
+                    if (b.id === 'M') return 1;
+                }
+                if (b.value !== a.value) return b.value - a.value;
+                return rightPriority.indexOf(a.id) - rightPriority.indexOf(b.id);
+            });
+
+            return { leftBlock: leftList, rightBlock: rightList };
+        }
+
+        function createStepper(id, val, placeholder) {
+            let valStr = "";
+            if (!isNaN(val)) {
+                valStr = val.toFixed(1).replace('.', ',');
+            }
+            return `
+            <div class="stepper">
+                <input type="text" class="num-input" inputmode="decimal" id="${id}" value="${valStr}" placeholder="${placeholder}" oninput="updateValues()">
+                <div class="stepper-arrows">
+                    <button type="button" tabindex="-1" onclick="stepVal('${id}', 0.1)">▲</button>
+                    <button type="button" tabindex="-1" onclick="stepVal('${id}', -0.1)">▼</button>
+                </div>
+            </div>`;
+        }
+
+        function stepVal(id, amount) {
+            const el = document.getElementById(id);
+            if (!el) return;
+            let v = el.value.replace(',', '.').replace(/[−–—]/g, '-');
+            let num = parseFloat(v);
+            if (isNaN(num)) num = 0;
+            num += amount;
+            el.value = num.toFixed(1).replace('.', ',');
+            updateValues();
+        }
+
+        function createInputs() {
+            const showChangeInputs = showChanges || showBlockChanges;
+            const headersEl = document.getElementById('input-headers');
+            headersEl.innerHTML = showChangeInputs
+                ? '<span>%</span><span>+/-</span>'
+                : '<span>%</span>';
+
+            const container = document.getElementById('inputs');
+            container.innerHTML = '';
+            parties.forEach((p, i) => {
+                if (p.id === 'Övr' && !showOthers) return;
+                
+                const changeInputHtml = showChangeInputs ? createStepper(`change_${i}`, p.change, "+/-") : '';
+
+                container.innerHTML += `
+                <div class="party-row">
+                    <div style="display: flex; align-items: center; flex: 1; gap: 8px; min-width: 0;">
+                        <div class="party-swatch" style="background-color: ${p.color};"></div>
+                        <label style="color: #ffffff; font-size: 13px; font-weight: bold; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${p.name}</label>
+                    </div>
+                    <div style="display: flex; gap: 5px;">
+                        ${createStepper(`val_${i}`, p.value, "0,0")}
+                        ${changeInputHtml}
+                    </div>
+                </div>`;
+            });
+            updateSumIndicator();
+        }
+
+        function updateValues() {
+            if (isBusy) return;
+            const showChangeInputs = showChanges || showBlockChanges;
+            parties.forEach((p, i) => {
+                if (p.id === 'Övr' && !showOthers) return;
+                
+                const el = document.getElementById(`val_${i}`);
+                if (el) {
+                    let v = el.value.replace(',', '.').replace(/[−–—]/g, '-');
+                    p.value = parseFloat(v) || 0.0;
+                }
+
+                if (showChangeInputs) {
+                    const cEl = document.getElementById(`change_${i}`);
+                    if (cEl) {
+                        if (cEl.value.trim() === '') {
+                            p.change = NaN;
+                        } else {
+                            let cv = cEl.value.replace(',', '.').replace(/[−–—]/g, '-');
+                            p.change = parseFloat(cv);
+                        }
+                    }
+                }
+            });
+            updateSumIndicator();
+            drawAll(1.0);
+        }
+
+        // ==========================================
+        // INBYGGD SVG-MOTOR (Illustrator/Photoshop-vänlig)
+        // ==========================================
+
+        class SvgCanvasContext {
+            constructor(width, height) {
+                this.width = width;
+                this.height = height;
+                this.isSVG = true;
+                this.elements = [];
+                this.currentPath = "";
+                this.lastPathIndex = -1;
+                this.stack = [];
+
+                this.fillStyle = "#000000";
+                this.strokeStyle = "#000000";
+                this.lineWidth = 1;
+                this.lineDash = [];
+                this.font = "16px Arial";
+                this.textAlign = "left";
+                this.textBaseline = "alphabetic";
+                this.globalAlpha = 1.0;
+
+                const measureCanvas = document.createElement("canvas");
+                this.measureCtx = measureCanvas.getContext("2d");
+            }
+
+            save() {
+                this.stack.push({
+                    fillStyle: this.fillStyle,
+                    strokeStyle: this.strokeStyle,
+                    lineWidth: this.lineWidth,
+                    lineDash: [...this.lineDash],
+                    font: this.font,
+                    textAlign: this.textAlign,
+                    textBaseline: this.textBaseline,
+                    globalAlpha: this.globalAlpha
+                });
+            }
+
+            restore() {
+                const s = this.stack.pop();
+                if (!s) return;
+                this.fillStyle = s.fillStyle;
+                this.strokeStyle = s.strokeStyle;
+                this.lineWidth = s.lineWidth;
+                this.lineDash = s.lineDash;
+                this.font = s.font;
+                this.textAlign = s.textAlign;
+                this.textBaseline = s.textBaseline;
+                this.globalAlpha = s.globalAlpha;
+            }
+
+            setLineDash(arr) {
+                this.lineDash = Array.isArray(arr) ? [...arr] : [];
+            }
+
+            beginPath() {
+                this.currentPath = "";
+                this.lastPathIndex = -1;
+            }
+
+            moveTo(x, y) {
+                this.currentPath += `M ${this._n(x)} ${this._n(y)} `;
+            }
+
+            lineTo(x, y) {
+                this.currentPath += `L ${this._n(x)} ${this._n(y)} `;
+            }
+
+            quadraticCurveTo(cpx, cpy, x, y) {
+                this.currentPath += `Q ${this._n(cpx)} ${this._n(cpy)} ${this._n(x)} ${this._n(y)} `;
+            }
+
+            closePath() {
+                this.currentPath += "Z";
+            }
+
+            fill() {
+                if (!this.currentPath) return;
+                const parsed = this._parseColor(this.fillStyle);
+                const opacity = parsed.opacity * this.globalAlpha;
+                this.elements.push({
+                    type: "path",
+                    d: this.currentPath.trim(),
+                    fill: parsed.color,
+                    fillOpacity: opacity,
+                    stroke: "none",
+                    strokeWidth: 0,
+                    strokeOpacity: 1,
+                    dash: ""
+                });
+                this.lastPathIndex = this.elements.length - 1;
+            }
+
+            stroke() {
+                if (!this.currentPath) return;
+                const parsed = this._parseColor(this.strokeStyle);
+                const opacity = parsed.opacity * this.globalAlpha;
+                const dashStr = this.lineDash.length ? this.lineDash.join(",") : "";
+
+                if (
+                    this.lastPathIndex !== -1 &&
+                    this.elements[this.lastPathIndex].type === "path" &&
+                    this.elements[this.lastPathIndex].d === this.currentPath.trim()
+                ) {
+                    const el = this.elements[this.lastPathIndex];
+                    el.stroke = parsed.color;
+                    el.strokeWidth = this.lineWidth;
+                    el.strokeOpacity = opacity;
+                    el.dash = dashStr;
+                } else {
+                    this.elements.push({
+                        type: "path",
+                        d: this.currentPath.trim(),
+                        fill: "none",
+                        fillOpacity: 1,
+                        stroke: parsed.color,
+                        strokeWidth: this.lineWidth,
+                        strokeOpacity: opacity,
+                        dash: dashStr
+                    });
+                }
+            }
+
+            fillText(text, x, y) {
+                this.lastPathIndex = -1;
+                const str = String(text);
+                const parsed = this._parseColor(this.fillStyle);
+                const opacity = parsed.opacity * this.globalAlpha;
+
+                let fontWeight = "normal";
+                let fontSize = 16;
+                let fontFamily = "Arial";
+                const m = this.font.match(/^(?:(bold|normal|\d+)\s+)?([\d.]+)px\s+(.+)$/i);
+                if (m) {
+                    if (m[1]) fontWeight = m[1];
+                    fontSize = parseFloat(m[2]);
+                    fontFamily = m[3].split(",")[0].trim().replace(/^['"]|['"]$/g, "");
+                }
+
+                let adjY = y;
+                if (this.textBaseline !== "alphabetic" && this.measureCtx) {
+                    this.measureCtx.font = this.font;
+                    this.measureCtx.textBaseline = this.textBaseline;
+                    const mCur = this.measureCtx.measureText(str);
+                    this.measureCtx.textBaseline = "alphabetic";
+                    const mAlpha = this.measureCtx.measureText(str);
+
+                    if (
+                        typeof mCur.actualBoundingBoxAscent === "number" &&
+                        typeof mAlpha.actualBoundingBoxAscent === "number"
+                    ) {
+                        adjY = y + (mAlpha.actualBoundingBoxAscent - mCur.actualBoundingBoxAscent);
+                    } else {
+                        if (this.textBaseline === "middle") adjY = y + fontSize * 0.34;
+                        else if (this.textBaseline === "top") adjY = y + fontSize * 0.84;
+                        else if (this.textBaseline === "bottom") adjY = y - fontSize * 0.16;
+                    }
+                }
+
+                let anchor = "start";
+                if (this.textAlign === "center") anchor = "middle";
+                else if (this.textAlign === "right" || this.textAlign === "end") anchor = "end";
+
+                this.elements.push({
+                    type: "text",
+                    text: str,
+                    x: x,
+                    y: adjY,
+                    fill: parsed.color,
+                    fillOpacity: opacity,
+                    fontFamily: fontFamily,
+                    fontSize: fontSize,
+                    fontWeight: fontWeight,
+                    anchor: anchor
+                });
+            }
+
+            _n(v) {
+                return Number(v.toFixed(2));
+            }
+
+            _parseColor(c) {
+                if (!c) return { color: "#000000", opacity: 1 };
+                const trimmed = String(c).trim();
+                if (trimmed.toLowerCase() === "white") return { color: "#FFFFFF", opacity: 1 };
+                if (trimmed.toLowerCase() === "black") return { color: "#000000", opacity: 1 };
+                const rgba = trimmed.match(/^rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)(?:\s*,\s*([\d.]+))?\s*\)$/i);
+                if (rgba) {
+                    const r = Math.round(parseFloat(rgba[1]));
+                    const g = Math.round(parseFloat(rgba[2]));
+                    const b = Math.round(parseFloat(rgba[3]));
+                    const a = rgba[4] !== undefined ? parseFloat(rgba[4]) : 1;
+                    return { color: `rgb(${r},${g},${b})`, opacity: a };
+                }
+                return { color: trimmed, opacity: 1 };
+            }
+
+            _esc(str) {
+                return str
+                    .replace(/&/g, "&amp;")
+                    .replace(/</g, "&lt;")
+                    .replace(/>/g, "&gt;")
+                    .replace(/"/g, "&quot;")
+                    .replace(/'/g, "&apos;");
+            }
+
+            toSvgString() {
+                const lines = [
+                    `<?xml version="1.0" encoding="UTF-8"?>`,
+                    `<svg xmlns="http://www.w3.org/2000/svg" width="${this.width}" height="${this.height}" viewBox="0 0 ${this.width} ${this.height}">`
+                ];
+
+                for (const el of this.elements) {
+                    if (el.type === "path") {
+                        let attrs = `d="${el.d}" fill="${el.fill}"`;
+                        if (el.fill !== "none" && el.fillOpacity < 1) {
+                            attrs += ` fill-opacity="${this._n(el.fillOpacity)}"`;
+                        }
+                        if (el.stroke && el.stroke !== "none" && el.strokeWidth > 0) {
+                            attrs += ` stroke="${el.stroke}" stroke-width="${this._n(el.strokeWidth)}"`;
+                            if (el.strokeOpacity < 1) {
+                                attrs += ` stroke-opacity="${this._n(el.strokeOpacity)}"`;
+                            }
+                            if (el.dash) {
+                                attrs += ` stroke-dasharray="${el.dash}"`;
+                            }
+                        } else {
+                            attrs += ` stroke="none"`;
+                        }
+                        lines.push(`  <path ${attrs} />`);
+                    } else if (el.type === "text") {
+                        let attrs = `x="${this._n(el.x)}" y="${this._n(el.y)}" fill="${el.fill}" font-family="${this._esc(el.fontFamily)}" font-size="${this._n(el.fontSize)}" text-anchor="${el.anchor}"`;
+                        if (el.fontWeight && el.fontWeight !== "normal") {
+                            attrs += ` font-weight="${el.fontWeight}"`;
+                        }
+                        if (el.fillOpacity < 1) {
+                            attrs += ` fill-opacity="${this._n(el.fillOpacity)}"`;
+                        }
+                        lines.push(`  <text ${attrs}>${this._esc(el.text)}</text>`);
+                    }
+                }
+
+                lines.push(`</svg>`);
+                return lines.join("\n");
+            }
+        }
+
+        // ==========================================
+        // UTILITY FÖR CANVAS
+        // ==========================================
+        
+        function drawAll(progress) {
+            document.fonts.ready.then(() => {
+                const cHoriz916 = document.getElementById('canvasHorizontal916');
+                const ctxHoriz916 = cHoriz916.getContext('2d');
+                ctxHoriz916.clearRect(0, 0, cHoriz916.width, cHoriz916.height);
+                drawHorizontal916(ctxHoriz916, progress);
+
+                const cBlock916 = document.getElementById('canvasBlock916');
+                const ctxBlock916 = cBlock916.getContext('2d');
+                ctxBlock916.clearRect(0, 0, cBlock916.width, cBlock916.height);
+                drawBlock916(ctxBlock916, progress);
+
+                const cHoriz169 = document.getElementById('canvasHorizontal169');
+                const ctxHoriz169 = cHoriz169.getContext('2d');
+                ctxHoriz169.clearRect(0, 0, cHoriz169.width, cHoriz169.height);
+                drawHorizontal169(ctxHoriz169, progress);
+
+                const cBlock169 = document.getElementById('canvasBlock169');
+                const ctxBlock169 = cBlock169.getContext('2d');
+                ctxBlock169.clearRect(0, 0, cBlock169.width, cBlock169.height);
+                drawBlock169(ctxBlock169, progress);
+            });
+        }
+
+        function applyGlobalShadow(ctx) {
+            if (ctx.isSVG) return; 
+            ctx.shadowColor = "rgba(0,0,0,0.6)"; 
+            ctx.shadowBlur = 10;
+            ctx.shadowOffsetX = 0;
+            ctx.shadowOffsetY = 0;
+        }
+        function resetShadow(ctx) {
+            if (ctx.isSVG) return;
+            ctx.shadowColor = "transparent";
+            ctx.shadowBlur = 0;
+            ctx.shadowOffsetX = 0;
+            ctx.shadowOffsetY = 0;
+        }
+
+        function roundRect(ctx, x, y, width, height, r) {
+            let tl = 0, tr = 0, br = 0, bl = 0;
+            if (typeof r === 'number') { tl = tr = br = bl = r; } 
+            else if (Array.isArray(r)) {
+                tl = r[0] || 0; tr = r[1] !== undefined ? r[1] : tl;
+                br = r[2] !== undefined ? r[2] : tl; bl = r[3] !== undefined ? r[3] : tr;
+            }
+            ctx.beginPath();
+            ctx.moveTo(x + tl, y);
+            ctx.lineTo(x + width - tr, y);
+            ctx.quadraticCurveTo(x + width, y, x + width, y + tr);
+            ctx.lineTo(x + width, y + height - br);
+            ctx.quadraticCurveTo(x + width, y + height, x + width - br, y + height);
+            ctx.lineTo(x + bl, y + height);
+            ctx.quadraticCurveTo(x, y + height, x, y + height - bl);
+            ctx.lineTo(x, y + tl);
+            ctx.quadraticCurveTo(x, y, x + tl, y);
+            ctx.closePath();
+        }
+
+        // ==========================================
+        // 9:16 RITFUNKTIONER
+        // ==========================================
+
+        function drawHorizontal916(ctx, progress) {
+            if (progress === undefined) progress = 1.0;
+            
+            const activeParties = showOthers ? parties : parties.filter(p => p.id !== 'Övr');
+            
+            const startX = 150;
+            const boxSize = 96;
+            const gap = 20; 
+            const rowSpacing = 36;
+            const scale = 15; 
+            
+            const totalHeight = activeParties.length * boxSize + (activeParties.length - 1) * rowSpacing;
+            let startY = (1920 - totalHeight) / 2;
+            
+            const fourPercentX = startX + boxSize + gap + (4.0 * scale);
+            ctx.beginPath();
+            ctx.setLineDash([10, 10]);
+            ctx.moveTo(fourPercentX, startY - 20);
+            ctx.lineTo(fourPercentX, startY + totalHeight + 20);
+            ctx.strokeStyle = "rgba(255, 255, 255, 0.7)";
+            ctx.lineWidth = 3;
+            ctx.stroke();
+            ctx.setLineDash([]); 
+
+            activeParties.forEach((p) => {
+                const currentVal = p.value * progress;
+
+                applyGlobalShadow(ctx);
+                ctx.fillStyle = p.color;
+                roundRect(ctx, startX, startY, boxSize, boxSize, [24, 0, 24, 0]);
+                ctx.fill();
+                resetShadow(ctx);
+                ctx.strokeStyle = "white";
+                ctx.lineWidth = 2;
+                ctx.stroke();
+
+                applyGlobalShadow(ctx);
+                ctx.fillStyle = "white";
+                ctx.font = "50px 'Siri Expressen Black Condensed', sans-serif";
+                ctx.textAlign = "center";
+                ctx.textBaseline = "middle";
+                ctx.fillText(p.id, startX + boxSize/2, startY + boxSize/2 + 5);
+
+                const barWidth = currentVal * scale;
+                const barX = startX + boxSize + gap;
+                
+                if (barWidth > 0) {
+                    applyGlobalShadow(ctx);
+                    ctx.fillStyle = p.color;
+                    roundRect(ctx, barX, startY, barWidth, boxSize, [24, 0, 24, 0]);
+                    ctx.fill();
+                    resetShadow(ctx);
+                    ctx.stroke();
+                }
+
+                applyGlobalShadow(ctx);
+                ctx.fillStyle = "white";
+                ctx.textAlign = "left";
+                
+                let displayVal = currentVal.toFixed(1).replace('.', ',');
+                if (currentVal < 0) displayVal = displayVal.replace('-', '−');
+                displayVal += "%";
+                
+                const textX = barX + Math.max(barWidth, 0) + 20;
+
+                if (showChanges && !isNaN(p.change)) {
+                    // Vertikalt centrerat par med tajt radavstånd mot stapeln
+                    ctx.font = "66px 'Siri Expressen Black Condensed', sans-serif";
+                    ctx.textBaseline = "bottom";
+                    ctx.fillText(displayVal, textX, startY + boxSize/2 + 16); 
+                    
+                    ctx.save();
+                    ctx.globalAlpha = Math.min(1, progress * 1.5);
+                    ctx.font = "42px Arial, sans-serif";
+                    ctx.textBaseline = "top";
+                    let changeStr = "";
+                    if (p.change > 0) changeStr = "+" + p.change.toFixed(1).replace('.', ',');
+                    else if (p.change < 0) changeStr = p.change.toFixed(1).replace('.', ',').replace('-', '−');
+                    else changeStr = "±0,0";
+                    ctx.fillText(changeStr, textX, startY + boxSize/2 + 8); 
+                    ctx.restore();
+                } else {
+                    ctx.font = "66px 'Siri Expressen Black Condensed', sans-serif";
+                    ctx.textBaseline = "middle";
+                    ctx.fillText(displayVal, textX, startY + boxSize/2 + 5);
+                }
+                resetShadow(ctx);
+                startY += boxSize + rowSpacing;
+            });
+        }
+
+        // LÅST: Blockindelning 9:16 (rör ej)
+        function drawBlock916(ctx, progress) {
+            if (progress === undefined) progress = 1.0;
+
+            const { leftBlock, rightBlock } = getOrderedBlocks();
+
+            const sumLeft = leftBlock.reduce((a, b) => a + b.value, 0);
+            const sumRight = rightBlock.reduce((a, b) => a + b.value, 0);
+
+            const sumLeftChange = Math.round(leftBlock.reduce((a, b) => a + (isNaN(b.change) ? 0 : b.change), 0) * 10) / 10;
+            const sumRightChange = Math.round(rightBlock.reduce((a, b) => a + (isNaN(b.change) ? 0 : b.change), 0) * 10) / 10;
+
+            const scale = 18.0; 
+            const barWidth = 330;
+            const gap = 60;
+            const bottomY = 1600;
+            
+            const leftX = (1080 - (barWidth * 2 + gap)) / 2;
+            const rightX = leftX + barWidth + gap;
+
+            function drawStacked(blockParties, total, totalChange, x) {
+                const curTotal = total * progress;
+                const totalHeight = curTotal * scale;
+                const topY = bottomY - totalHeight;
+
+                const activeParties = [...blockParties].reverse().filter(p => p.value > 0);
+                
+                if (totalHeight > 0 && !ctx.isSVG) {
+                    applyGlobalShadow(ctx);
+                    ctx.fillStyle = "rgba(0,0,0,1)"; 
+                    roundRect(ctx, x, topY, width, totalHeight, [24, 0, 24, 0]); 
+                    ctx.fill();
+                    resetShadow(ctx);
+                }
+
+                let currentY = bottomY;
+                activeParties.forEach((p, index) => {
+                    const height = (p.value * progress) * scale;
+                    const y = currentY - height;
+
+                    const isBottom = (index === 0);
+                    const isTop = (index === activeParties.length - 1);
+                    
+                    let r = [0, 0, 0, 0];
+                    if (isBottom && isTop) {
+                        r = [24, 0, 24, 0];
+                    } else if (isBottom) {
+                        r = [0, 0, 24, 0];
+                    } else if (isTop) {
+                        r = [24, 0, 0, 0];
+                    }
+
+                    if (height > 0) {
+                        ctx.fillStyle = p.color;
+                        roundRect(ctx, x, y, width, height, r);
+                        ctx.fill();
+                        ctx.strokeStyle = "white";
+                        ctx.lineWidth = 4;
+                        ctx.stroke();
+                    }
+                    currentY -= height;
+                });
+
+                currentY = bottomY; 
+                activeParties.forEach((p) => {
+                    const currentPartyVal = p.value * progress;
+                    const height = currentPartyVal * scale;
+                    const y = currentY - height;
+
+                    if (currentPartyVal > 0.05) {
+                        const factor = currentPartyVal < 3.0 ? (currentPartyVal / 3.0) : 1.0;
+                        const idFontSize = Math.max(4, Math.round(55 * factor));
+                        const valFontSize = Math.max(4, Math.round(46 * factor));
+
+                        applyGlobalShadow(ctx);
+                        ctx.fillStyle = "white";
+                        ctx.font = `${idFontSize}px 'Siri Expressen Black Condensed', sans-serif`; 
+                        ctx.textAlign = "center";
+                        ctx.textBaseline = "middle";
+                        ctx.fillText(p.id, x + width/2, y + height/2 + (5 * factor)); 
+
+                        ctx.font = `${valFontSize}px 'Siri Expressen Black Condensed', sans-serif`;
+                        ctx.textAlign = "right";
+                        let partyValStr = currentPartyVal.toFixed(1).replace('.', ',');
+                        if (currentPartyVal < 0) partyValStr = partyValStr.replace('-', '−');
+                        const valY = Math.max(y + height/2 + (4 * factor), y + height - 34);
+                        ctx.fillText(partyValStr + "%", x + width - 24, valY);
+                        resetShadow(ctx);
+                    }
+                    currentY -= height;
+                });
+                
+                if (curTotal > 0) {
+                    applyGlobalShadow(ctx);
+                    ctx.fillStyle = "white";
+                    ctx.textAlign = "center";
+                    let totalStr = curTotal.toFixed(1).replace('.', ',');
+                    if (curTotal < 0) totalStr = totalStr.replace('-', '−');
+                    totalStr += "%";
+                    
+                    if (showBlockChanges) {
+                        ctx.font = "109px 'Siri Expressen Black Condensed', sans-serif"; 
+                        ctx.textBaseline = "bottom";
+                        ctx.fillText(totalStr, x + width/2, topY - 66); 
+                        
+                        ctx.save();
+                        ctx.globalAlpha = Math.min(1, progress * 1.5);
+                        ctx.font = "58px Arial, sans-serif"; 
+                        ctx.textBaseline = "top"; 
+                        let changeStr = "";
+                        if (totalChange > 0) changeStr = "+" + totalChange.toFixed(1).replace('.', ',');
+                        else if (totalChange < 0) changeStr = totalChange.toFixed(1).replace('.', ',').replace('-', '−');
+                        else changeStr = "±0,0";
+                        ctx.fillText(changeStr, x + width/2, topY - 74); 
+                        ctx.restore();
+                    } else {
+                        ctx.font = "109px 'Siri Expressen Black Condensed', sans-serif";
+                        ctx.textBaseline = "bottom"; 
+                        ctx.fillText(totalStr, x + width/2, topY - 12);
+                    }
+                    resetShadow(ctx);
+                }
+            }
+            const width = barWidth;
+            drawStacked(leftBlock, sumLeft, sumLeftChange, leftX);
+            drawStacked(rightBlock, sumRight, sumRightChange, rightX);
+        }
+
+        // ==========================================
+        // 16:9 RITFUNKTIONER
+        // ==========================================
+
+        function drawHorizontal169(ctx, progress) {
+            if (progress === undefined) progress = 1.0;
+            
+            const activeParties = showOthers ? parties : parties.filter(p => p.id !== 'Övr');
+            
+            const boxSize = 110;
+            const gap = 36; 
+            const stride = boxSize + gap;
+            
+            const totalWidth = (activeParties.length * boxSize) + ((activeParties.length - 1) * gap);
+            const startX = (1920 - totalWidth) / 2;
+            
+            const bottomY = 710; 
+            const scale = 12.65; 
+            
+            const fourPercentY = bottomY - (4.0 * scale);
+            ctx.beginPath();
+            ctx.setLineDash([10, 10]);
+            ctx.moveTo(startX - 40, fourPercentY);
+            ctx.lineTo(startX + totalWidth + 40, fourPercentY);
+            ctx.strokeStyle = "rgba(255, 255, 255, 0.7)";
+            ctx.lineWidth = 3;
+            ctx.stroke();
+            ctx.setLineDash([]); 
+
+            activeParties.forEach((p, i) => {
+                const currentVal = p.value * progress;
+                const currentX = startX + i * stride;
+
+                applyGlobalShadow(ctx);
+                ctx.fillStyle = p.color;
+                roundRect(ctx, currentX, bottomY + 20, boxSize, boxSize, [24, 0, 24, 0]);
+                ctx.fill();
+                resetShadow(ctx);
+                ctx.strokeStyle = "white";
+                ctx.lineWidth = 2;
+                ctx.stroke();
+
+                applyGlobalShadow(ctx);
+                ctx.fillStyle = "white";
+                ctx.font = "55px 'Siri Expressen Black Condensed', sans-serif";
+                ctx.textAlign = "center";
+                ctx.textBaseline = "middle";
+                ctx.fillText(p.id, currentX + boxSize/2, bottomY + 20 + boxSize/2 + 5);
+
+                const barHeight = currentVal * scale;
+                const barY = bottomY - barHeight;
+                
+                if (barHeight > 0) {
+                    applyGlobalShadow(ctx);
+                    ctx.fillStyle = p.color;
+                    roundRect(ctx, currentX, barY, boxSize, barHeight, [24, 0, 24, 0]);
+                    ctx.fill();
+                    resetShadow(ctx);
+                    ctx.stroke();
+                }
+
+                applyGlobalShadow(ctx);
+                ctx.fillStyle = "white";
+                ctx.textAlign = "center";
+                
+                let displayVal = currentVal.toFixed(1).replace('.', ',');
+                if (currentVal < 0) displayVal = displayVal.replace('-', '−');
+                displayVal += "%";
+                
+                const textX = currentX + boxSize/2;
+
+                if (showChanges && !isNaN(p.change)) {
+                    ctx.font = "58px 'Siri Expressen Black Condensed', sans-serif";
+                    ctx.textBaseline = "bottom";
+                    ctx.fillText(displayVal, textX, barY - 34); 
+
+                    ctx.save();
+                    ctx.globalAlpha = Math.min(1, progress * 1.5);
+                    ctx.font = "36px Arial, sans-serif"; 
+                    ctx.textBaseline = "bottom";
+                    
+                    let changeStr = "";
+                    if (p.change > 0) changeStr = "+" + p.change.toFixed(1).replace('.', ',');
+                    else if (p.change < 0) changeStr = p.change.toFixed(1).replace('.', ',').replace('-', '−');
+                    else changeStr = "±0,0";
+                    
+                    ctx.fillText(changeStr, textX, barY - 4); 
+                    ctx.restore();
+                } else {
+                    ctx.font = "58px 'Siri Expressen Black Condensed', sans-serif";
+                    ctx.textBaseline = "bottom";
+                    ctx.fillText(displayVal, textX, barY - 4);
+                }
+                
+                resetShadow(ctx);
+            });
+        }
+
+        // LÅST: Blockindelning 16:9 (rör ej)
+        function drawBlock169(ctx, progress) {
+            if (progress === undefined) progress = 1.0;
+
+            const { leftBlock, rightBlock } = getOrderedBlocks();
+
+            const sumLeft = leftBlock.reduce((a, b) => a + b.value, 0);
+            const sumRight = rightBlock.reduce((a, b) => a + b.value, 0);
+
+            const sumLeftChange = Math.round(leftBlock.reduce((a, b) => a + (isNaN(b.change) ? 0 : b.change), 0) * 10) / 10;
+            const sumRightChange = Math.round(rightBlock.reduce((a, b) => a + (isNaN(b.change) ? 0 : b.change), 0) * 10) / 10;
+
+            const scale = 19.5; 
+            const barHeight = 270;
+            const gap = 60;
+            
+            const startX = 290; 
+            const topY = 240;
+            const bottomY = topY + barHeight + gap;
+
+            function drawHorizontalStacked(blockParties, total, totalChange, x, y) {
+                const curTotal = total * progress;
+                const totalWidth = curTotal * scale;
+                
+                const activeParties = [...blockParties].reverse().filter(p => p.value > 0); 
+                
+                if (totalWidth > 0 && !ctx.isSVG) {
+                    applyGlobalShadow(ctx);
+                    ctx.fillStyle = "rgba(0,0,0,1)"; 
+                    roundRect(ctx, x, y, totalWidth, barHeight, [24, 0, 24, 0]); 
+                    ctx.fill();
+                    resetShadow(ctx);
+                }
+
+                let currentX = x;
+                activeParties.forEach((p, index) => {
+                    const segmentWidth = (p.value * progress) * scale;
+                    
+                    const isLeft = (index === 0);
+                    const isRight = (index === activeParties.length - 1);
+                    
+                    let r = [0, 0, 0, 0];
+                    if (isLeft && isRight) {
+                        r = [24, 0, 24, 0];
+                    } else if (isLeft) {
+                        r = [24, 0, 0, 0];
+                    } else if (isRight) {
+                        r = [0, 0, 24, 0];
+                    }
+
+                    if (segmentWidth > 0) {
+                        ctx.fillStyle = p.color;
+                        roundRect(ctx, currentX, y, segmentWidth, barHeight, r);
+                        ctx.fill();
+                        ctx.strokeStyle = "white";
+                        ctx.lineWidth = 4;
+                        ctx.stroke();
+                    }
+                    currentX += segmentWidth;
+                });
+
+                currentX = x; 
+                activeParties.forEach((p) => {
+                    const currentPartyVal = p.value * progress;
+                    const segmentWidth = currentPartyVal * scale;
+                    
+                    if (currentPartyVal > 0.05) {
+                        const factor = currentPartyVal < 3.0 ? (currentPartyVal / 3.0) : 1.0;
+                        const idFontSize = Math.max(4, Math.round(55 * factor));
+                        const valFontSize = Math.max(4, Math.round(46 * factor));
+                        const centerY = y + barHeight / 2;
+
+                        applyGlobalShadow(ctx);
+                        ctx.fillStyle = "white";
+                        ctx.textAlign = "center";
+                        
+                        ctx.font = `${idFontSize}px 'Siri Expressen Black Condensed', sans-serif`; 
+                        ctx.textBaseline = "bottom";
+                        ctx.fillText(p.id, currentX + segmentWidth / 2, centerY + (2 * factor)); 
+
+                        ctx.font = `${valFontSize}px 'Siri Expressen Black Condensed', sans-serif`;
+                        ctx.textBaseline = "top";
+                        let partyValStr = currentPartyVal.toFixed(1).replace('.', ',');
+                        if (currentPartyVal < 0) partyValStr = partyValStr.replace('-', '−');
+                        ctx.fillText(partyValStr + "%", currentX + segmentWidth / 2, centerY + (2 * factor));
+                        
+                        resetShadow(ctx);
+                    }
+                    currentX += segmentWidth;
+                });
+
+                if (curTotal > 0) {
+                    applyGlobalShadow(ctx);
+                    ctx.fillStyle = "white";
+                    ctx.textAlign = "left";
+                    
+                    let totalStr = curTotal.toFixed(1).replace('.', ',');
+                    if (curTotal < 0) totalStr = totalStr.replace('-', '−');
+                    totalStr += "%";
+                    
+                    const textX = x + totalWidth + 28;
+                    const midY = y + barHeight / 2;
+
+                    if (showBlockChanges) {
+                        ctx.font = "109px 'Siri Expressen Black Condensed', sans-serif";
+                        ctx.textBaseline = "bottom";
+                        ctx.fillText(totalStr, textX, midY + 27); 
+                        
+                        ctx.save();
+                        ctx.globalAlpha = Math.min(1, progress * 1.5);
+                        ctx.font = "58px Arial, sans-serif"; 
+                        ctx.textBaseline = "top"; 
+                        
+                        let changeStr = "";
+                        if (totalChange > 0) changeStr = "+" + totalChange.toFixed(1).replace('.', ',');
+                        else if (totalChange < 0) changeStr = totalChange.toFixed(1).replace('.', ',').replace('-', '−');
+                        else changeStr = "±0,0";
+                        
+                        ctx.fillText(changeStr, textX, midY + 19);
+                        ctx.restore();
+                    } else {
+                        ctx.font = "109px 'Siri Expressen Black Condensed', sans-serif";
+                        ctx.textBaseline = "middle"; 
+                        ctx.fillText(totalStr, textX, midY + 7);
+                    }
+                    resetShadow(ctx);
+                }
+            }
+
+            drawHorizontalStacked(leftBlock, sumLeft, sumLeftChange, startX, topY);
+            drawHorizontalStacked(rightBlock, sumRight, sumRightChange, startX, bottomY);
+        }
+
+        // ==========================================
+        // EXPORT & PREVIEW LOGIK
+        // ==========================================
+
+        function downloadPNG(canvasId, name) {
+            const canvas = document.getElementById(canvasId);
+            const link = document.createElement('a');
+            link.download = `${name}.png`;
+            link.href = canvas.toDataURL('image/png');
+            link.click();
+        }
+
+        async function generateSVG(type, name) {
+            await document.fonts.ready;
+
+            const is169 = type.includes('169');
+            const w = is169 ? 1920 : 1080;
+            const h = is169 ? 1080 : 1920;
+
+            const svgCtx = new SvgCanvasContext(w, h);
+
+            if (type === 'horizontal916') drawHorizontal916(svgCtx, 1.0);
+            else if (type === 'block916') drawBlock916(svgCtx, 1.0);
+            else if (type === 'horizontal169') drawHorizontal169(svgCtx, 1.0);
+            else if (type === 'block169') drawBlock169(svgCtx, 1.0);
+
+            const svgString = svgCtx.toSvgString();
+            const blob = new Blob([svgString], { type: "image/svg+xml;charset=utf-8" });
+            const url = URL.createObjectURL(blob);
+
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `${name}.svg`;
+            link.click();
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+        }
+
+        let previewRafs = {};
+        function playPreview(type) {
+            if (isBusy) return;
+
+            let canvasId, btnId, drawFunc;
+            if (type === 'horizontal916') { canvasId = 'canvasHorizontal916'; btnId = 'btn-prev-h916'; drawFunc = drawHorizontal916; }
+            if (type === 'block916') { canvasId = 'canvasBlock916'; btnId = 'btn-prev-b916'; drawFunc = drawBlock916; }
+            if (type === 'horizontal169') { canvasId = 'canvasHorizontal169'; btnId = 'btn-prev-h169'; drawFunc = drawHorizontal169; }
+            if (type === 'block169') { canvasId = 'canvasBlock169'; btnId = 'btn-prev-b169'; drawFunc = drawBlock169; }
+
+            const canvas = document.getElementById(canvasId);
+            const ctx = canvas.getContext('2d');
+            const btn = document.getElementById(btnId);
+            btn.disabled = true;
+
+            const animSec = 1.6;
+            const startTime = performance.now();
+            if (previewRafs[type]) cancelAnimationFrame(previewRafs[type]);
+
+            function step(now) {
+                const elapsed = (now - startTime) / 1000;
+                let rawProgress = elapsed / animSec;
+                if (rawProgress > 1) rawProgress = 1;
+                
+                const progress = 1 - Math.pow(1 - rawProgress, 4);
+
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                drawFunc(ctx, progress);
+
+                if (rawProgress < 1) {
+                    previewRafs[type] = requestAnimationFrame(step);
+                } else {
+                    btn.disabled = false;
+                    ctx.clearRect(0, 0, canvas.width, canvas.height);
+                    drawFunc(ctx, 1.0);
+                }
+            }
+            previewRafs[type] = requestAnimationFrame(step);
+        }
+
+        async function exportPNGSequence(type) {
+            if (typeof JSZip === "undefined") {
+                alert("JSZip kunde inte laddas!");
+                return;
+            }
+
+            let canvasId, statusId, btnId, drawFunc, prefix;
+            if (type === 'horizontal916') { canvasId = 'canvasHorizontal916'; statusId = 'status-h916'; btnId = 'btn-zip-h916'; drawFunc = drawHorizontal916; prefix = 'valjarbaro_9x16'; }
+            if (type === 'block916') { canvasId = 'canvasBlock916'; statusId = 'status-b916'; btnId = 'btn-zip-b916'; drawFunc = drawBlock916; prefix = 'blockindelning_9x16'; }
+            if (type === 'horizontal169') { canvasId = 'canvasHorizontal169'; statusId = 'status-h169'; btnId = 'btn-zip-h169'; drawFunc = drawHorizontal169; prefix = 'valjarbaro_16x9'; }
+            if (type === 'block169') { canvasId = 'canvasBlock169'; statusId = 'status-b169'; btnId = 'btn-zip-b169'; drawFunc = drawBlock169; prefix = 'blockindelning_16x9'; }
+
+            const canvas = document.getElementById(canvasId);
+            const ctx = canvas.getContext('2d');
+            const statusEl = document.getElementById(statusId);
+            const btnZip = document.getElementById(btnId);
+
+            isBusy = true;
+            btnZip.disabled = true;
+            statusEl.style.display = 'block';
+
+            const fps = 30;
+            const animSec = 1.6;
+            const holdSec = 1.5;
+            const totalFrames = Math.round((animSec + holdSec) * fps);
+
+            const zip = new JSZip();
+
+            for (let frame = 0; frame <= totalFrames; frame++) {
+                const currentTime = frame / fps;
+                let rawProgress = currentTime / animSec;
+                if (rawProgress > 1) rawProgress = 1;
+                const progress = 1 - Math.pow(1 - rawProgress, 4);
+
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                drawFunc(ctx, progress);
+
+                const dataUrl = canvas.toDataURL('image/png');
+                const base64Data = dataUrl.replace(/^data:image\/png;base64,/, '');
+
+                const frameName = `${prefix}_${String(frame).padStart(3, '0')}.png`;
+                zip.file(frameName, base64Data, { base64: true });
+
+                statusEl.innerText = `Genererar rutor: ${frame} / ${totalFrames}...`;
+                await new Promise(r => setTimeout(r, 4));
+            }
+
+            statusEl.innerText = "Packar ZIP-fil...";
+            const zipContent = await zip.generateAsync({ type: 'blob' });
+
+            const zipUrl = URL.createObjectURL(zipContent);
+            const link = document.createElement('a');
+            link.href = zipUrl;
+            link.download = `${prefix}_animering.zip`;
+            link.click();
+            setTimeout(() => URL.revokeObjectURL(zipUrl), 1000);
+
+            isBusy = false;
+            btnZip.disabled = false;
+            statusEl.style.display = 'none';
+            drawAll(1.0);
+        }
+
+        window.onload = () => {
+            syncControlUI();
+            createInputs();
+            document.fonts.ready.then(() => drawAll(1.0));
+        };
+    </script>
+</body>
+</html>
